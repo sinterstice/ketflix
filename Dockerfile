@@ -8,12 +8,21 @@ FROM node:26 AS development
 ARG NODE_ENV=production
 ENV NODE_ENV $NODE_ENV
 
+# ============= PUPPETEER DEPENDENCIES ===============
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    chromium \
+    && rm -rf /var/lib/apt/lists/*
+
+# ================ END PUPPETEER ===================
+
 EXPOSE 3000 9229 9230
 
 COPY /package.json package.json
 COPY /package-lock.json package-lock.json
 COPY /tsconfig.json tsconfig.json
 COPY /backend/src backend/src
+COPY /backend/migrations backend/migrations
 COPY /types types
 
 RUN npm ci --include dev && npm cache clean --force

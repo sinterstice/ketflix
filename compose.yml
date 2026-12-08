@@ -1,45 +1,58 @@
 services:
   plex:
-    container_name: plex
-    image: plexinc/pms-docker
-    restart: unless-stopped
+    container_name: ketflix-plex
+    image: lscr.io/linuxserver/plex:latest
+    userns_mode: "host"
     network_mode: host
+    restart: always
+    dns:
+      - 192.168.1.15
+      - 192.168.1.1
+      - 8.8.8.8
+      - 4.4.4.4
     volumes:
       - media_server_config:/config:z,U
       - media_server_transcode:/transcode:z,U
       - media_server_data:/data:z,U
     environment:
+      - PUID=1002
+      - GUID=1002
+      - VERSION=public
       - TZ="America/New_York"
   
   postgres:
+    container_name: ketflix-postgres
     image: postgres
     restart: always
     shm_size: 128mb
-    user: 1002:1002
     volumes:
       - ./pg_init:/docker-entrypoint-initdb.d
-      - database:/var/lib/postgresql
+      - /etc/passwd:/etc/passwd:ro
     environment:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    ports:
+      - 5432:5432
 
   qbittorrent:
+    container_name: ketflix-qbittorrent
     image: linuxserver/qbittorrent
     environment:
       - PUID=1002
       - PGID=1002
       - TZ=America/New_York
-      - WEBUI_PORT=8080
+      - WEBUI_PORT=9000
       - TORRENTING_PORT=6881
     volumes:
       - bittorrent_config:/config
-      - media_server_data:/downloads
+      - bittorrent_downloads:/downloads
     ports:
-      - 8080:8080
+      - 9000:9000
       - 6881:6881
       - 6881:6881/udp
-    restart: unless-stopped
+    restart: always
 
   backend:
+    container_name: ketflix-backend
     build:
       .
     environment:
@@ -47,8 +60,11 @@ services:
       - IPTORRENTS_USER=${IPTORRENTS_USER}
       - IPTORRENTS_PASS=${IPTORRENTS_PASS}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_PORT=5432
+      - POSTGRES_HOST=postgres
       - QBITTORRENT_PASS=${QBITTORRENT_PASS}
       - JWT_SECRET=${JWT_SECRET}
+      - SA_PASSWORD=superuser
     ports:
       - 3000:3000
     depends_on:
@@ -60,6 +76,9 @@ services:
         - path: ./build
           action: sync+restart
           target: /build
+        - path: ./backend/migrations
+          action: sync+restart
+          target: /backend/migrations
         - path: ./node_modules
           action: rebuild
         - path: ./frontend/node_modules
@@ -70,4 +89,5 @@ volumes:
   media_server_transcode:
   media_server_config:
   bittorrent_config:
+  bittorrent_downloads:
   database:

@@ -26,6 +26,7 @@
     "nodemailer": "^9.0.1",
     "package-directory": "^8.2.0",
     "postgres": "^3.4.9",
+    "postgres-shift": "^1.0.2",
     "prexit": "^2.3.0",
     "puppeteer": "^25.2.1",
     "uuid": "^14.0.1"

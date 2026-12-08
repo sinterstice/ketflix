@@ -25,7 +25,12 @@ export const searchTracker = async (
     let browserLog = '';
 
     if (!browser) {
-        browser = await puppeteer.launch();
+        browser = await puppeteer.launch({
+            ...(process.env.NODE_ENV === 'production' && {
+                args: ['--no-sandbox', '--disable-setuid-sandbox'],
+                executablePath: '/usr/bin/chromium' 
+            })
+        });
     }
 
     const page = await browser.newPage();
@@ -45,7 +50,7 @@ export const searchTracker = async (
         }
     }
 
-    const url = `https://iptorrents.com?q=${search};o=${sort};p=${offset}`;
+    const url = `https://iptorrents.com?q=${encodeURI(search)};o=${sort};p=${offset}`;
     console.log(`Searching with ${url}`);
 
     await page.goto(url);
